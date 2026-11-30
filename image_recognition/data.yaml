@@ -1,0 +1,11 @@
+path: /home/rgs4/study_yolo/data_set
+
+train: images/train
+val: images/val
+
+nc: 3
+
+names:
+  0: keima
+  1: kyousya
+  2: kin
