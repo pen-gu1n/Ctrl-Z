@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """
-3. shogi_ai_bridge.py
-無改造の shogi_cli.py を起動し、AIの次の一手だけを抽出して
+3. shogi_ai_bridge.py (二重検知・人間手誤認 修正版)
+無改造の shogi_cli.py を起動し、AIの次の一手だけを1回ずつ抽出して
 ROS 2 トピック (/shogi_move) へ JSON 送信するブリッジノード。
-
-実行例:
-  python3 shogi_ai_bridge.py --cli-script ~/shogi/shogi_cli.py
-  python3 shogi_ai_bridge.py --mode stdin   # 手入力で送信テストしたい場合
 """
 
 from __future__ import annotations
@@ -84,7 +80,6 @@ class ShogiAIBridgeNode(Node):
 
 
 def _sync_pty_winsize(src_fd: int, dst_fd: int):
-    """親ターミナルの画面サイズを子プロセス(shogi_cli.py)のptyに同期して表示崩れを防ぐ"""
     try:
         winsize = fcntl.ioctl(src_fd, termios.TIOCGWINSZ, b"\x00" * 8)
         fcntl.ioctl(dst_fd, termios.TIOCSWINSZ, winsize)
@@ -93,7 +88,6 @@ def _sync_pty_winsize(src_fd: int, dst_fd: int):
 
 
 def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
-    """shogi_cli.py を無改造のまま pty 経由で動かし、AIの出力だけを拾って Publish"""
     script_abs = os.path.abspath(os.path.expanduser(cli_script_path))
     if not os.path.exists(script_abs):
         raise FileNotFoundError(f"shogi_cli.py が見つかりません: {script_abs}")
@@ -114,7 +108,6 @@ def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
     )
     os.close(slave_fd)
 
-    # 端末リサイズ時に pty サイズも追従
     def _on_winch(_signum, _frame):
         if is_tty:
             _sync_pty_winsize(stdin_fd, master_fd)
@@ -124,8 +117,7 @@ def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
 
     user_buf = ""
     out_buf = ""
-    last_human_input = ""
-    awaiting_ai_move = False
+    awaiting_ai_move = False  # 人間が有効な手を打った直後だけ True になる
 
     ignore_cmds = {
         "m", "moves", "b", "board", "h", "help",
@@ -139,7 +131,7 @@ def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
         while proc.poll() is None and rclpy.ok():
             rlist, _, _ = select.select([stdin_fd, master_fd], [], [], 0.05)
 
-            # 1. あなたのキーボード入力を shogi_cli.py へ中継＋内部盤面同期
+            # 1. 人間のキーボード入力を shogi_cli.py へ中継＋内部盤面同期
             if stdin_fd in rlist:
                 data = os.read(stdin_fd, 1024)
                 if not data:
@@ -152,10 +144,10 @@ def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
                         user_buf = ""
                         if not cmd:
                             continue
-                        last_human_input = cmd
                         low = cmd.lower()
                         if low in ("u", "undo"):
                             node.undo()
+                            awaiting_ai_move = False
                         elif low not in ignore_cmds and not low.startswith(("save ", "level ")):
                             if node.sync_human_move(cmd) is not None:
                                 awaiting_ai_move = True
@@ -164,7 +156,7 @@ def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
                     else:
                         user_buf += ch
 
-            # 2. shogi_cli.py の出力を画面に表示しつつ、AIの指し手だけを Publish
+            # 2. shogi_cli.py の出力を監視し、AIの返答を1回だけ Publish
             if master_fd in rlist:
                 try:
                     out_bytes = os.read(master_fd, 4096)
@@ -184,13 +176,19 @@ def run_unmodified_cli(node: ShogiAIBridgeNode, cli_script_path: str):
                     clean = ANSI_ESCAPE_RE.sub("", raw_line).strip()
                     if not clean:
                         continue
-                    if last_human_input and clean == last_human_input:
-                        continue
-                    if "あなた" in clean and ">" in clean:
+
+                    # 人間が反則手を打って弾かれた場合は盤面同期を1手戻す
+                    if awaiting_ai_move and any(err in clean for err in ("指せません", "反則", "不正な")):
+                        node.undo()
+                        awaiting_ai_move = False
                         continue
 
-                    is_ai_tagged = any(tag in clean for tag in ("△", "☖", "AI"))
-                    if awaiting_ai_move or is_ai_tagged:
+                    # 先手（人間）の手・入力プロンプト行は絶対に AI の手として扱わない
+                    if any(mark in clean for mark in ("▲", "☗", "あなた")):
+                        continue
+
+                    # AI の返答待ち中のみ、最初に検出した指し手を1回だけ送信してロック
+                    if awaiting_ai_move:
                         sent = node.publish_ai_move(clean)
                         if sent is not None:
                             awaiting_ai_move = False
@@ -219,7 +217,6 @@ def main():
 
     cfg = ShogiRobotConfig()
     rclpy.init()
-    # cli モード中は盤面画面が乱れないようノードの標準ログを抑制
     node = ShogiAIBridgeNode(cfg, quiet_logs=(args.mode == "cli"))
     spin_thread = threading.Thread(target=rclpy.spin, args=(node,), daemon=True)
     spin_thread.start()
