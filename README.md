@@ -10,8 +10,8 @@
   - image_recognition/ -> 画像認識、画像処理のコード置き場
   - model/ -> 認識用のモデルやエンドエフェクタデータの保存先
   - plumbing/ -> 各ノードをつなぐコード置き場
-    - shogi-to-arm/ -> shogiAI ->-> crane_x7
-
+    - demo_shogi_ai/ -> shogiAI ->-> crane_x7用のAIコード（残しているだけでいらないもの）
+	
 
 ### .gitignore
 不要なファイルを弾くファイル
