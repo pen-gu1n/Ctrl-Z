@@ -17,14 +17,8 @@ setup(
     maintainer_email='jianerlanghuiliang@gmail.com',
     description='TODO: Package description',
     license='TODO: License declaration',
-    extras_require={
-        'test': [
-            'pytest',
-        ],
-    },
     entry_points={
         'console_scripts': [
-		'to_arm_pub = syogi_publisher.to_arm_pub:main',
 		'ai_bridge = syogi_publisher.shogi_ai_bridge:main',
         ],
     },
