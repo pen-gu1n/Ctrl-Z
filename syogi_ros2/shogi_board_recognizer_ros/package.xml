@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>shogi_board_recognizer_ros</name>
+  <version>0.1.0</version>
+  <description>将棋盤の写真から盤面（SFEN・マスごとの確信度）を認識して shogi/board_observation に配信する</description>
+  <maintainer email="todo@example.com">TODO</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>syogi_interfaces</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-pil</exec_depend>
+  <!-- torch / torchvision は pip で入れる（README 参照） -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

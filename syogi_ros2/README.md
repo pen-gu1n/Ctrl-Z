@@ -17,6 +17,7 @@ C++版が見つからないときは、Python版の探索で動きます（標�
 | `shogi_engine` | ament_python | ROSノード、Python版エンジン（`shogi_engine/core`, ROS非依存）、C++版の呼び出し（`cengine.py`） |
 | `syogi_interfaces` | ament_cmake | チーム共通のメッセージ `ToArm`（アームへの指し手）, `BoardObservation`（盤面認識の結果） |
 | `ctrlz_sim` | ament_python | CRANE-X7 + Ctrl-Z エンドエフェクタの Gazebo シミュレーション |
+| `shogi_board_recognizer_ros` | ament_python | 盤面認識。カメラ画像（D435 など）から盤面を認識して `shogi/board_observation` に配信する（PyTorch が必要。`shogi_board_recognizer_ros/README.md`） |
 | `training/` | スクリプト | 教師データ生成・学習・強さ比較（ROSパッケージではない） |
 
 ## 強さ
@@ -145,7 +146,7 @@ export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST   # 同じパソコンの中だ�
 | `shogi/bestmove` | Topic `std_msgs/String` | エンジンが決めた指し手（USI） |
 | `shogi/position` | Topic `std_msgs/String` | `play` ノードが配信する現在の局面（SFEN） |
 | `to_arm` | Topic `syogi_interfaces/msg/ToArm` | `play` ノードが配信する、AIの指し手（ロボットアーム用）。x=筋, y=段（1〜9）<br>`naruka`（成るなら1）, `utigoma`（打ち駒 0:なし 1:歩 2:香 3:桂 4:銀 5:金 6:角 7:飛）, `take`（取る駒 0:なし 1〜7 は utigoma と同じ番号。成駒は成る前の種類）, `pick_x`/`pick_y`（移動前。打ち駒なら0）, `place_x`/`place_y`（移動後）<br>型はチーム共通の `syogi_interfaces` |
-| `shogi/board_observation` | Topic `syogi_interfaces/msg/BoardObservation` | 盤面認識の結果（`valid`, `board_sfen`＝盤の部分だけのSFEN, マスごとの `confidence`, `message`）。`play --vision` が受け取って人間の指し手を決める |
+| `shogi/board_observation` | Topic `syogi_interfaces/msg/BoardObservation` | 盤面認識の結果（`valid`, `board_sfen`＝盤の部分だけのSFEN, マスごとの `confidence`, `message`）。`play --vision` が受け取って人間の指し手を決める。実機では `shogi_board_recognizer_ros`、シミュレーションでは `ctrlz_piece_sim` が配信する |
 | `/ctrlz/arm_busy` | Topic `std_msgs/Bool`（TRANSIENT_LOCAL） | アームが動いている間 true。`play --vision` はこの間の認識結果を使わない |
 
 ### パラメータ（`config/engine.yaml`）
