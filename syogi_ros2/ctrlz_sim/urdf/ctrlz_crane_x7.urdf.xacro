@@ -1,0 +1,160 @@
+<?xml version="1.0"?>
+<!--
+  CRANE-X7 + Ctrl-Z のエンドエフェクタ（磁石昇降機構, assembly_down.step）
+
+  - CRANE-X7 のグリッパーが「つかみ用ブロック」をはさみ、その先にエンドエフェクタが付いている
+    取り付け部品（サーボの台・アタッチメント・つかみ用ブロック）は 3dmodel/end_effector_robot.step から作った
+    mount.stl, grip_block.stl（tools/make_meshes.py）
+  - ctrlz_ee_link の座標系 = assembly_down.step の座標系（mm → m）。+Z がエンドエフェクタの上
+  - ctrlz_magnet_lift_joint: 磁石（rack_frame + mag_jig + 磁石2個）の上下。0 = 下（駒にくっつく）, 0.010 = 上（離れる）
+  - ctrlz_pinion_joint: サーボ（KRS-3300）で回るピニオン。角度 = 上下の量 / ピッチ円半径
+  - ctrlz_ee_tip: 2つの磁石の中点の真下、エンドエフェクタの底面。Z はエンドエフェクタの外向き（下）
+-->
+<robot name="crane_x7" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:include filename="$(find crane_x7_description)/urdf/crane_x7.urdf.xacro"/>
+
+  <!-- サーボ（KRS-3300）の CAD は再配布できないので、既定では箱で表示する。
+       手元に KRS3300_scale.stp がある人は tools/make_meshes.py の servo オプションで servo.stl を作り、servo_mesh:=true -->
+  <xacro:arg name="servo_mesh" default="false"/>
+
+  <!-- 磁石の上下の量 [m] と、ピニオンのピッチ円半径 [m] -->
+  <xacro:property name="LIFT_STROKE" value="0.010"/>
+  <xacro:property name="PINION_RADIUS" value="0.009"/>
+  <!-- グリッパーがはさむ位置（crane_x7_gripper_base_link の Z）と、つかみ用ブロックの中心（ee_link 座標）
+       ブロックは end_effector_robot.step で 50 x 19.8 x 36 mm、中心 (20, 38.0, 71.2) mm。
+       GRIP_Z は指の先がブロックの下の端より 2 mm 上で止まる深さ -->
+  <xacro:property name="GRIP_Z" value="0.068"/>
+  <xacro:property name="GRIP_X" value="0.020"/>
+  <xacro:property name="GRIP_Y" value="0.038"/>
+  <xacro:property name="GRIP_H" value="0.0712"/>
+
+  <xacro:macro name="ctrlz_mesh_visual" params="file rgba xyz:='0 0 0' rpy:='0 0 0' name">
+    <visual>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <geometry>
+        <mesh filename="package://ctrlz_sim/meshes/ee/${file}.stl"/>
+      </geometry>
+      <material name="ctrlz_${name}">
+        <color rgba="${rgba}"/>
+      </material>
+    </visual>
+  </xacro:macro>
+
+  <!-- ===== エンドエフェクタ本体（slider_v2 + サーボ + 取り付け部品） ===== -->
+  <link name="ctrlz_ee_link">
+    <xacro:ctrlz_mesh_visual file="slider" rgba="0.12 0.12 0.12 1" name="black"/>
+    <!-- サーボは slider の中の縦長の穴に入れ、出力軸をピニオンの軸に合わせる
+         （サーボの +Z → ee の -Y、サーボの +X（長い方）→ ee の +Z）。サーボは end_effector_robot.step にないので推定 -->
+    <xacro:if value="$(arg servo_mesh)">
+      <xacro:ctrlz_mesh_visual file="servo" rgba="0.15 0.15 0.18 1" xyz="0.020 0.0205 0.0302" rpy="${pi/2} ${-pi/2} 0" name="servo"/>
+    </xacro:if>
+    <xacro:unless value="$(arg servo_mesh)">
+      <!-- 箱: サーボの本体（25.6 x 26 x 32.1 mm）と出力軸のホーン -->
+      <visual>
+        <origin xyz="0.020 0.028 0.02295"/>
+        <geometry><box size="0.0256 0.026 0.0321"/></geometry>
+        <material name="ctrlz_servo"><color rgba="0.15 0.15 0.18 1"/></material>
+      </visual>
+      <visual>
+        <origin xyz="0.020 0.0145 0.0302" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.0063" length="0.001"/></geometry>
+        <material name="ctrlz_servo"><color rgba="0.15 0.15 0.18 1"/></material>
+      </visual>
+    </xacro:unless>
+    <!-- 取り付け部品（end_effector_robot.step）: サーボの台・アタッチメント → つかみ用ブロック -->
+    <xacro:ctrlz_mesh_visual file="mount" rgba="0.95 0.95 0.95 1" name="white"/>
+    <xacro:ctrlz_mesh_visual file="grip_block" rgba="0.93 0.88 0.75 1" name="block"/>
+    <!-- 下: slider + サーボ + 磁石の部分（上げたときも含む）、上: アタッチメント + ブロック -->
+    <collision>
+      <origin xyz="0.020 0.021 0.0195"/>
+      <geometry><box size="0.048 0.048 0.051"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.020 0.038 0.0627"/>
+      <geometry><box size="0.054 0.050 0.053"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.020 0.030 0.045"/>
+      <mass value="0.150"/>
+      <inertia ixx="5e-5" ixy="0" ixz="0" iyy="5e-5" iyz="0" izz="5e-5"/>
+    </inertial>
+  </link>
+
+  <!-- グリッパーの座標系: Z = 指の向き, X = 指が閉じる方向。
+       ee の X（磁石が並ぶ向き）= グリッパーの Y、ee の Y = グリッパーの X、ee の Z = グリッパーの -Z -->
+  <joint name="ctrlz_ee_mount_joint" type="fixed">
+    <parent link="crane_x7_gripper_base_link"/>
+    <child link="ctrlz_ee_link"/>
+    <origin xyz="${-GRIP_Y} ${-GRIP_X} ${GRIP_Z + GRIP_H}" rpy="${pi} 0 ${pi/2}"/>
+  </joint>
+
+  <!-- ===== 上下する部分（rack_frame + mag_jig + 磁石） ===== -->
+  <link name="ctrlz_magnet_link">
+    <xacro:ctrlz_mesh_visual file="rack_frame" rgba="0.55 0.35 0.75 1" name="rack"/>
+    <xacro:ctrlz_mesh_visual file="mag_jig" rgba="0.2 0.45 0.8 1" name="jig"/>
+    <xacro:ctrlz_mesh_visual file="magnets" rgba="0.75 0.75 0.78 1" name="magnet"/>
+    <inertial>
+      <origin xyz="0.020 0.005 0.020"/>
+      <mass value="0.010"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+  </link>
+  <joint name="ctrlz_magnet_lift_joint" type="prismatic">
+    <parent link="ctrlz_ee_link"/>
+    <child link="ctrlz_magnet_link"/>
+    <origin xyz="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <!-- 物理エンジンで限界位置に張り付かないよう、使う範囲（0〜LIFT_STROKE）より少し広くしておく -->
+    <limit lower="-0.003" upper="${LIFT_STROKE + 0.003}" effort="20.0" velocity="0.1"/>
+    <dynamics damping="0.1" friction="0.0"/>
+  </joint>
+
+  <link name="ctrlz_pinion_link">
+    <xacro:ctrlz_mesh_visual file="pinion" rgba="0.85 0.25 0.25 1" name="pinion"/>
+    <inertial>
+      <mass value="0.003"/>
+      <inertia ixx="1e-7" ixy="0" ixz="0" iyy="1e-7" iyz="0" izz="1e-7"/>
+    </inertial>
+  </link>
+  <joint name="ctrlz_pinion_joint" type="revolute">
+    <parent link="ctrlz_ee_link"/>
+    <child link="ctrlz_pinion_link"/>
+    <origin xyz="0.020 0 0.0302"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="${-0.1}" upper="${LIFT_STROKE / PINION_RADIUS + 0.1}" effort="2.0" velocity="10.0"/>
+    <dynamics damping="0.01" friction="0.0"/>
+  </joint>
+
+  <!-- 磁石の中点の真下（エンドエフェクタの底面）。駒をつかむときの基準 -->
+  <link name="ctrlz_ee_tip"/>
+  <joint name="ctrlz_ee_tip_joint" type="fixed">
+    <parent link="ctrlz_ee_link"/>
+    <child link="ctrlz_ee_tip"/>
+    <origin xyz="0.020 0.005 -0.006" rpy="${pi} 0 ${pi/2}"/>
+  </joint>
+
+  <!-- ===== Gazebo ===== -->
+  <xacro:if value="$(arg use_gazebo)">
+    <ros2_control name="ctrlz_end_effector" type="system">
+      <hardware>
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </hardware>
+      <joint name="ctrlz_magnet_lift_joint">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+      <joint name="ctrlz_pinion_joint">
+        <command_interface name="position"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+  </xacro:if>
+
+  <!-- グリッパー（赤）とまとめられて色が変わらないように、固定ジョイントを残す -->
+  <gazebo reference="ctrlz_ee_mount_joint">
+    <preserveFixedJoint>true</preserveFixedJoint>
+  </gazebo>
+</robot>

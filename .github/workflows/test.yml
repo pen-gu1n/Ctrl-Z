@@ -1,0 +1,34 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine-core:
+    # ROSに依存しないエンジン本体（Python版・C++版）とUSIエンジンのテスト
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy pytest
+      # C++版エンジン。CIのマシンに合わせた最適化はしない（-march=native を使わない）
+      - run: cmake -S syogi_ros2/shogi_cengine -B syogi_ros2/shogi_cengine/build -DCMAKE_BUILD_TYPE=Release -DSHOGI_NATIVE=OFF
+      - run: cmake --build syogi_ros2/shogi_cengine/build -j
+      - run: python -m pytest syogi_ros2/shogi_engine/test -v
+
+  ros2-jazzy:
+    # ROS 2 Jazzy で colcon build / colcon test が通るか
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && rosdep update && rosdep install --from-paths syogi_ros2/shogi_interfaces syogi_ros2/syogi_interfaces syogi_ros2/shogi_cengine syogi_ros2/shogi_engine --ignore-src -y
+      - shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths syogi_ros2 --packages-up-to shogi_engine --cmake-args -DSHOGI_NATIVE=OFF
+          colcon test --base-paths syogi_ros2 --packages-select shogi_engine
+          colcon test-result --verbose
