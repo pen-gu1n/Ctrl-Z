@@ -1,1 +1,0 @@
-/home/f-keiji/Ctrl_Z_ws/src/crane_x7_ros/crane_x7_control/launch/crane_x7_control.launch.py
