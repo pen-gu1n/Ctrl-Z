@@ -17,7 +17,9 @@ jobs:
       # C++版エンジン。CIのマシンに合わせた最適化はしない（-march=native を使わない）
       - run: cmake -S syogi_ros2/shogi_cengine -B syogi_ros2/shogi_cengine/build -DCMAKE_BUILD_TYPE=Release -DSHOGI_NATIVE=OFF
       - run: cmake --build syogi_ros2/shogi_cengine/build -j
-      - run: python -m pytest syogi_ros2/shogi_engine/test -v
+      - run: |
+          pip install -e syogi_ros2/shogi_engine
+          python -m pytest syogi_ros2/shogi_engine/test -v
 
   ros2-jazzy:
     # ROS 2 Jazzy で colcon build / colcon test が通るか
