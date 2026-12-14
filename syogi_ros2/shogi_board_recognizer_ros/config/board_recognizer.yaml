@@ -1,0 +1,9 @@
+board_recognizer:
+  ros__parameters:
+    image_topic: /image_raw
+    rotate_180: false        # カメラが後手側（ロボット側）にあるときは true
+    max_rate: 2.0
+    model_path: ""           # 空なら同梱の model.pt
+    device: cuda             # cuda / cpu（cuda が使えなければ自動で cpu）
+    publish_debug: false
+    image_file: ""

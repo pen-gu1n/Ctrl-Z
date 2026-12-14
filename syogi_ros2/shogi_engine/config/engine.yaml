@@ -1,0 +1,18 @@
+shogi_engine:
+  ros__parameters:
+    # "auto": C++版（shogi_cengine）があれば使い、なければPython版 / "cpp": C++版のみ / "python": Python版のみ
+    backend: "auto"
+    # C++版の実行ファイル。空なら shogi_cengine パッケージから探す
+    cengine_path: ""
+    # C++版の置換表の大きさ [MB]
+    hash_mb: 256
+    # C++版の探索スレッド数（CPUのコア数まで。増やすほど同じ時間で深く読める）
+    threads: 1
+    # 評価関数ファイル（.npz）。空なら share/shogi_engine/weights/nnue.npz、なければ手書きの評価関数
+    weights_path: ""
+    # ゴールで time_ms=0 のときの1手あたりの思考時間 [ms]
+    default_time_ms: 3000
+    # ゴールで max_depth=0 のときの最大探索深さ
+    max_depth: 64
+    # 評価値に加える乱数の幅（弱くしたいとき。0で無効）
+    noise: 0

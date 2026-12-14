@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>shogi_cengine</name>
+  <version>0.1.0</version>
+  <description>Fast C++ USI shogi engine (alpha-beta + NNUE) used by shogi_engine</description>
+  <maintainer email="kageyama-sha3@users.noreply.github.com">kageyama-sha3</maintainer>
+  <license>BSD-3-Clause</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
