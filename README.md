@@ -11,7 +11,7 @@
   - model/ -> 認識用のモデルやエンドエフェクタデータの保存先
   - plumbing/ -> 各ノードをつなぐコード置き場
     - demo_shogi_ai/ -> shogiAI ->-> crane_x7用のAIコード（残しているだけでいらないもの）
-	
+    - demo_shogi_ai/ -> shogi_cli.py
 
 ### .gitignore
 不要なファイルを弾くファイル
