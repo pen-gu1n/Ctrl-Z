@@ -22,12 +22,12 @@ JOINTS = [
     'crane_x7_wrist_joint',
 ]
 
-INIT_WAYPOINTS = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
+INIT_WAYPOINTS = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, -1.6], 3),]
 NARU_WAYPOINTS_1 = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
 NARU_WAYPOINTS_2 = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
 NARU_WAYPOINTS_3 = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
-PICK_Z = 0.050
-PLACE_Z = 0.050
+PICK_Z = 0.060
+PLACE_Z = 0.060
 MOVE_Z = 0.100
 
 GROUP = 'arm'
@@ -35,11 +35,11 @@ TIP_LINK = 'crane_x7_gripper_base_link'
 BASE_FRAME = 'base_link'
 DOWN_QUAT = (1.000, 0.000, 0.000, 0.000)
 
-# 盤面位置 m x縦y横
-MG_Y = 0.032# アームオフセット
+# 盤面位置 m x縦y横 ymigi-
+MG_Y = 0.070# アームオフセット
 MG_Z = 0.095# アームオフセット
 
-BLX = 0.050#盤面左下端x
+BLX = 0.120#盤面左下端x
 BLY = 0.150#盤面左下端y
 P_X = 0.0347#盤面1マス横
 P_Y = 0.0381#盤面1マス縦
@@ -184,7 +184,7 @@ class Syogi_con(Node):
             # 置く位置移動3
             move_waypoints = self.ik(x,y,MOVE_Z+MG_Z)
             self.move_x7([(move_waypoints,1)])
-            time.sleep(3.0)
+            time.sleep(4.0)
 
         # 初期位置戻る
         self.move_x7(INIT_WAYPOINTS)
@@ -194,7 +194,7 @@ class Syogi_con(Node):
         status_msg.data = False
         self.pub_status.publish(status_msg)
 
-    def ik(self, x, y, z, yaw=0.0, seed=None):
+    def ik(self, x, y, z, yaw = -math.pi/2, seed=None):
         req = GetPositionIK.Request()
         req.ik_request.group_name = GROUP
         req.ik_request.ik_link_name = TIP_LINK
