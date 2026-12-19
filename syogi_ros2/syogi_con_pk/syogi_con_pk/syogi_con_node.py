@@ -26,29 +26,29 @@ INIT_WAYPOINTS = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, -1.6], 3),]
 NARU_WAYPOINTS_1 = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
 NARU_WAYPOINTS_2 = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
 NARU_WAYPOINTS_3 = [([0.0, 0.0, 0.0, -0.0, 0.0, -1.3, 1.6], 3),]
-PICK_Z = 0.060
-PLACE_Z = 0.060
-MOVE_Z = 0.100
+PICK_Z = 0.055
+PLACE_Z = 0.055
+MOVE_Z = 0.110
 
 GROUP = 'arm'
 TIP_LINK = 'crane_x7_gripper_base_link'
 BASE_FRAME = 'base_link'
 DOWN_QUAT = (1.000, 0.000, 0.000, 0.000)
 
-# 盤面位置 m x縦y横 ymigi-
-MG_Y = 0.070# アームオフセット
+# 盤面位置 m x縦 y横 右下00
+MG_Y = 0.030# アームオフセット
 MG_Z = 0.095# アームオフセット
 
-BLX = 0.120#盤面左下端x
-BLY = 0.150#盤面左下端y
-P_X = 0.0347#盤面1マス横
-P_Y = 0.0381#盤面1マス縦
+BLX = 0.100#盤面左下端x
+BLY = -0.155#盤面左下端y
+P_X = 0.0401#盤面1マス縦
+P_Y = 0.0347#盤面1マス横
 P_N = 0.0005#盤面1マス隙間
 
 M_BLX = -0.150#持ち駒左下端x
 M_BLY = 0.400#持ち駒左下端y
-M_P_X = 0.0347#持ち駒1マス横
-M_P_Y = 0.0381#持ち駒1マス縦
+M_P_X = 0.0381#持ち駒1マス横
+M_P_Y = 0.0347#持ち駒1マス縦
 M_P_N = 0.0005#持ち駒1マス隙間
 
 class Syogi_con(Node):
@@ -231,13 +231,13 @@ class Syogi_con(Node):
 
     def xy_to_m(self,x,y):
         # mで返す
-        y = BLY-P_Y*(y-0.5)-P_N*(y-1)+MG_Y
+        y = BLY+P_Y*(9-y+0.5)+P_N*(9-y)+MG_Y
         x = BLX+P_X*(x-0.5)+P_N*(x-1)
         return x,y
 
     def utigoma_to_m(self,x,y):
         # mで返す
-        y = BLY-P_Y*(y-0.5)-P_N*(y-1)+MG_Y
+        y = BLY+P_Y*(9-y+0.5)+P_N*(9-y)+MG_Y
         x = BLX+P_X*(x-0.5)+P_N*(x-1)
         return x,y
 
