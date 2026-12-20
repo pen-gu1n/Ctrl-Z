@@ -13,13 +13,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install numpy pytest
+      - run: python -m pip install -r requirements-dev.txt
       # C++版エンジン。CIのマシンに合わせた最適化はしない（-march=native を使わない）
-      - run: cmake -S syogi_ros2/shogi_cengine -B syogi_ros2/shogi_cengine/build -DCMAKE_BUILD_TYPE=Release -DSHOGI_NATIVE=OFF
-      - run: cmake --build syogi_ros2/shogi_cengine/build -j
+      - run: cmake -S ros2/shogi_cengine -B ros2/shogi_cengine/build -DCMAKE_BUILD_TYPE=Release -DSHOGI_NATIVE=OFF
+      - run: cmake --build ros2/shogi_cengine/build -j
       - run: |
-          pip install -e syogi_ros2/shogi_engine
-          python -m pytest syogi_ros2/shogi_engine/test -v
+          pip install -e ros2/shogi_engine
+          python -m pytest -v
 
   ros2-jazzy:
     # ROS 2 Jazzy で colcon build / colcon test が通るか
@@ -27,10 +27,10 @@ jobs:
     container: ros:jazzy-ros-base
     steps:
       - uses: actions/checkout@v4
-      - run: apt-get update && rosdep update && rosdep install --from-paths syogi_ros2/shogi_interfaces syogi_ros2/syogi_interfaces syogi_ros2/shogi_cengine syogi_ros2/shogi_engine --ignore-src -y
+      - run: apt-get update && rosdep update && rosdep install --from-paths ros2/shogi_interfaces ros2/syogi_interfaces ros2/shogi_cengine ros2/shogi_engine --ignore-src -y
       - shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash
-          colcon build --base-paths syogi_ros2 --packages-up-to shogi_engine --cmake-args -DSHOGI_NATIVE=OFF
-          colcon test --base-paths syogi_ros2 --packages-select shogi_engine
+          colcon build --base-paths ros2 --packages-up-to shogi_engine --cmake-args -DSHOGI_NATIVE=OFF
+          colcon test --base-paths ros2 --packages-select shogi_engine
           colcon test-result --verbose

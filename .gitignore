@@ -18,11 +18,16 @@ log/
 Thumbs.db
 .pytest_cache/
 
-# 将棋AI（syogi_ros2）: cmake で直接ビルドしたエンジン、学習の作業ファイル
-syogi_ros2/shogi_cengine/build/
-syogi_ros2/data/
-syogi_ros2/nets/
+# 将棋AI（ros2）: cmake で直接ビルドしたエンジン、学習の作業ファイル
+ros2/shogi_cengine/build/
+ros2/data/
+ros2/nets/
 *.tsv
 
 # サーボ（KRS-3300）の CAD から作ったメッシュ。配布元の条件で再配布できない
-syogi_ros2/ctrlz_sim/meshes/ee/servo.stl
+ros2/ctrlz_sim/meshes/ee/servo.stl
+
+*.egg-info/
+*.kif
+tools/vision/dataset/
+runs/
