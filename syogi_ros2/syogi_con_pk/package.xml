@@ -8,6 +8,13 @@
   <license>TODO: License declaration</license>
 
   <exec_depend>syogi_interfaces</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>crane_x7_control</exec_depend>
+  <exec_depend>crane_x7_moveit_config</exec_depend>
+  <exec_depend>magnet_lift</exec_depend>
+  <exec_depend>shogi_board_recognizer_ros</exec_depend>
+  <exec_depend>shogi_engine</exec_depend>
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_mypy</test_depend>

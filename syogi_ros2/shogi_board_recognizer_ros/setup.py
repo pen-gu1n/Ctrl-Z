@@ -25,6 +25,7 @@ setup(
             'board_recognizer = shogi_board_recognizer_ros.node:main',
             'check_samples = shogi_board_recognizer_ros.check_samples:main',
             'pipeline_check = shogi_board_recognizer_ros.pipeline_check:main',
+            'rs_color_publisher = shogi_board_recognizer_ros.rs_color_publisher:main',
         ],
     },
 )

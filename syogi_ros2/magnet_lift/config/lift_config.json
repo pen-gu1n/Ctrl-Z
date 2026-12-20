@@ -1,0 +1,9 @@
+{
+  "servo_id": 0,
+  "pos_down": 5521,
+  "counts_per_mm": 200.0,
+  "stroke_max_mm": 11.0,
+  "lift_mm": 10.0,
+  "speed": 60,
+  "current_limit": 10
+}
