@@ -25,7 +25,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'syogi_con_node = syogi_con_pk.syogi_con_node:main'
+            'syogi_con_node = syogi_con_pk.syogi_con_node:main',
+            'calib_jog = syogi_con_pk.calib_jog:main',
+            'ctrlz_arm = syogi_con_pk.ctrlz_arm_node:main',
         ],
     },
 )

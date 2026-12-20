@@ -223,7 +223,7 @@ class Syogi_con(Node):
         res = future.result()
 
         if res.error_code.val != 1:
-            self.get_logger().warn(f'IK失敗 error_code={res.error_code.val} ({x:.3f}, {y:.3f}, {z:.3f})')
+            self.get_logger().warning(f'IK失敗 error_code={res.error_code.val} ({x:.3f}, {y:.3f}, {z:.3f})')
             return None
         js = res.solution.joint_state
         table = dict(zip(js.name, js.position))

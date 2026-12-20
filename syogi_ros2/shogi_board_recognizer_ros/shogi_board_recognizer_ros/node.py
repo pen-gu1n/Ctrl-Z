@@ -17,7 +17,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.executors import ExternalShutdownException
 from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy, DurabilityPolicy
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import CompressedImage, Image
 from syogi_interfaces.msg import BoardObservation
 
 from .core.recognizer import BoardRecognizer, Observation, draw_debug, board_text
@@ -92,6 +92,9 @@ class BoardRecognizerNode(Node):
         self.declare_parameter('image_file', '')
         self.declare_parameter('frame_id', '')            # 空なら画像の frame_id をそのまま使う
         self.declare_parameter('print_board', False)      # 認識結果の盤面図をログに出す
+        # 1080p の画像（約 6MB）は BEST_EFFORT ではほとんど届かないので、既定は RELIABLE（depth 1 なので最新の1枚だけ）
+        self.declare_parameter('image_reliable', True)
+        self.declare_parameter('debug_max_width', 960)    # 確認用画像をこの幅まで縮める（0 なら縮めない）
 
         model_path = self.get_parameter('model_path').value or default_model_path()
         device = self.get_parameter('device').value
@@ -101,6 +104,8 @@ class BoardRecognizerNode(Node):
 
         self.pub = self.create_publisher(BoardObservation, 'shogi/board_observation', 10)
         self.debug_pub = self.create_publisher(Image, 'shogi/board_debug', 1)
+        # rqt_image_view は BEST_EFFORT で購読するので、大きな生画像は届かないことがある。JPEG（約 100KB）も出しておく
+        self.debug_jpeg_pub = self.create_publisher(CompressedImage, 'shogi/board_debug/compressed', 1)
 
         self.image_file = self.get_parameter('image_file').value
         self.done = False
@@ -110,7 +115,9 @@ class BoardRecognizerNode(Node):
             return
 
         # 画像は最新の1枚だけ保持（処理中に届いた古い画像は捨てる）
-        qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST,
+        rel = (ReliabilityPolicy.RELIABLE if self.get_parameter('image_reliable').value
+               else ReliabilityPolicy.BEST_EFFORT)
+        qos = QoSProfile(reliability=rel, history=HistoryPolicy.KEEP_LAST,
                          depth=1, durability=DurabilityPolicy.VOLATILE)
         topic = self.get_parameter('image_topic').value
         self.sub = self.create_subscription(Image, topic, self._on_image, qos)
@@ -186,7 +193,18 @@ class BoardRecognizerNode(Node):
             self._last_pub = time.monotonic()
         self._publish(obs, header)
         if self.get_parameter('publish_debug').value:
-            self.debug_pub.publish(bgr_to_imgmsg(draw_debug(obs), header))
+            dbg = draw_debug(obs)
+            mw = int(self.get_parameter('debug_max_width').value)
+            if mw > 0 and dbg.shape[1] > mw:
+                dbg = cv2.resize(dbg, (mw, round(dbg.shape[0] * mw / dbg.shape[1])), interpolation=cv2.INTER_AREA)
+            self.debug_pub.publish(bgr_to_imgmsg(dbg, header))
+            ok, jpg = cv2.imencode('.jpg', dbg, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            if ok:
+                cm = CompressedImage()
+                cm.header = header
+                cm.format = 'bgr8; jpeg compressed bgr8'
+                cm.data = jpg.tobytes()
+                self.debug_jpeg_pub.publish(cm)
         if force_print or self.get_parameter('print_board').value:
             if obs.valid:
                 self.get_logger().info(f'認識結果（{obs.elapsed * 1000:.0f} ms）\n{board_text(obs.squares)}\nSFEN: {obs.board_sfen}')
