@@ -56,3 +56,6 @@ git clone -b jazzy https://github.com/rt-net/crane_x7_description.git
 ビルド方法は `syogi_ros2/README.md` を見てください。
 
 ※ サーボ（KRS-3300）の CAD データは配布元の条件で再配布できないため、リポジトリには入れていません。
+
+## ライセンス
+-このソフトウェアパッケージは、3条項BSDライセンスの下、再頒布および使用が許可されます
