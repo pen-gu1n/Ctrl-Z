@@ -3,9 +3,21 @@ path: /home/rgs4/study_yolo/data_set
 train: images/train
 val: images/val
 
-nc: 3
+nc: 15
 
 names:
-  0: keima
-  1: kyousya
-  2: kin
+  0: king
+  1: kin
+  2: gin
+  3: hi
+  4: kaku
+  5: keima
+  6: kyousya
+  7: hu
+  8: narigin
+  9: ryuou
+  10: ryuma
+  11: narikei
+  12: narikyou
+  13: tokin
+  14: gyoku
