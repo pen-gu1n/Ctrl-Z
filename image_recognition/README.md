@@ -6,14 +6,18 @@
 - mkdirで新しい新しい作業用フォルダを作る
 - pythonの仮想環境をONにする
 - `uv pip install ultralytics`というコマンドを実行する
-- `yolo version`のコマンドを実行してバージョンが表示されればYOLOのインストールは完了！
+- `yolo version`のコマンドを実行してバージョンが表示されればYOLOのインストールは完了
 
-## ＜YOLO_train_syogi.pyの使い方＞
-- modelに元にするのYOLOのモデルを記入する
+## ＜YOLO_train_syogi.py＞
+YOLOの既存のモデルに新たに認識できる物体を学習させ、新たなモデルを作成するために使用するコードです
+＜使用方法＞
+- modelに元にするのYOLOのモデルを記入する（例：yolo26n.pt)
 - epochsにepoch数を記入する
 - pythonの仮想環境をONにして実行すると学習が始まる
 
-## ＜data.yamlの使い方＞
+## ＜data.yaml＞
+YOLO_train_syogi.pyを実行する際に基にするデータセットのある場所やクラスの名前と番号などを記述するファイル
+＜使用方法＞
 - pathにデータセットがある場所を記入する
 - trainに画像ファイルのtrainの場所を記入する
 - valに画像ファイルのvalの場所を記入する
